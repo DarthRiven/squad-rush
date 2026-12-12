@@ -203,6 +203,12 @@ class GateSim(val number: Int, val load: GateLoadout, val endless: Boolean = fal
     /** Releases the loaded squad. */
     fun release() {
         loading = false
+        if (chamber < 1f && reserve >= 1f) {
+            // A quick tap sends a small squad straight away.
+            val take = min(reserve, 5f)
+            reserve -= take
+            chamber += take
+        }
         val n = floor(chamber)
         val rest = chamber - n
         if (n >= 1f) {

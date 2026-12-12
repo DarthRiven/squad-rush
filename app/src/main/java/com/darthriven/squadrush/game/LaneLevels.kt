@@ -80,18 +80,18 @@ object LaneCampaign {
 object LaneDesign {
     /** Pressure: the share of an expected squad's firepower that the middle lane needs. Tuned by simulation. */
     val theta = floatArrayOf(
-        0.450f, 0.520f, 0.442f, 0.807f, 0.807f, 0.807f, 0.662f, 0.718f, 0.807f, 0.632f,
-        1.026f, 0.873f, 0.935f, 0.954f, 0.853f, 0.545f, 0.911f, 1.026f, 0.802f, 0.845f,
-        0.658f, 0.538f, 0.658f, 0.627f, 0.802f, 0.597f, 0.802f, 0.766f, 0.737f, 0.790f,
-        0.581f, 0.822f, 1.302f, 1.184f, 1.277f, 1.040f, 1.302f, 0.912f, 1.302f, 1.081f,
-        1.118f, 1.130f, 1.096f, 1.273f, 1.273f, 1.095f, 1.273f, 1.068f, 0.759f, 0.894f,
+        0.700f, 0.750f, 0.618f, 1.144f, 1.144f, 1.142f, 0.944f, 0.869f, 1.144f, 0.904f,
+        1.150f, 0.701f, 1.150f, 0.882f, 1.005f, 0.906f, 0.999f, 1.150f, 0.905f, 1.000f,
+        0.900f, 0.735f, 0.848f, 0.922f, 1.010f, 0.870f, 1.047f, 0.864f, 1.047f, 0.925f,
+        0.846f, 1.161f, 1.600f, 1.600f, 1.600f, 1.374f, 1.600f, 1.312f, 1.600f, 1.600f,
+        1.300f, 1.378f, 1.588f, 1.600f, 1.600f, 1.398f, 1.600f, 1.534f, 1.088f, 1.370f,
     )
 
     /** Starting soldiers a typical player has by level n. */
     fun squad(n: Int): Float = 5f + 0.32f * (n - 1)
 
     /** Damage x fire-rate multiplier a typical player has by level n. */
-    fun meta(n: Int): Float = 1.045f.pow(n - 1)
+    fun meta(n: Int): Float = 1.035f.pow(n - 1)
 
     /** Used by the balancing tools only. */
     var thetaOverride = -1f
@@ -134,8 +134,8 @@ class LaneDirector(val number: Int, val endless: Boolean, private val designLeve
     fun expDps(t: Float): Float = expCount(t) * perSoldier(t) * m0
     private fun theta(t: Float): Float = if (endless) theta0 + 0.0012f * t else theta0
 
-    /** Enemy hit points arriving per second at time t. */
-    fun budget(t: Float): Float = theta(t) * expDps(t)
+    /** Enemy hit points arriving per second at time t. The opening is gentle so there is time to grab the first supplies. */
+    fun budget(t: Float): Float = theta(t) * expDps(t) * (0.4f + 0.6f * min(1f, t / 28f))
 
     private val itemsEnd get() = duration - 12f
 
@@ -204,8 +204,6 @@ class LaneDirector(val number: Int, val endless: Boolean, private val designLeve
         val f = if (endless) 0.6f else t / duration
         val gap = 2.8f
         var hp = budget(t) * gap
-        // Packs in the first seconds are gentle.
-        if (t < 10f) hp *= 0.75f
         val kinds = ArrayList<EnemyKind>()
         var lane = 1
         val roll = rng.float()

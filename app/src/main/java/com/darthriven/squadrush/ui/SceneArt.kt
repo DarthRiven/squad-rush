@@ -39,7 +39,7 @@ class SceneArt(ctx: Context) : Art(ctx) {
         roadside(p, scroll, t)
         laneLabels(p)
         // items behind enemies of the same depth (they are in other lanes anyway)
-        for (it in sim.items) item(p, it, t)
+        for (it in sim.items) item(p, it, t, sim.weapon.dps)
         sortedEnemies.clear()
         for (e in sim.enemies) if (e.alive) sortedEnemies.add(e)
         sortedEnemies.sortByDescending { it.y }
@@ -51,8 +51,8 @@ class SceneArt(ctx: Context) : Art(ctx) {
     }
 
     private fun DrawScope.laneLabels(p: Proj) {
-        val y = 2.2f
-        val s = p.u(y) * 0.13f
+        val y = -1.75f
+        val s = p.u(y) * 0.11f
         ink.draw(this, "ARMORY", p.sx(0.5f, y), p.sy(y), s, 0x88FFE2B8L, outline = 0L)
         ink.draw(this, "ENEMY", p.sx(1.5f, y), p.sy(y), s, 0x66FFD0D0L, outline = 0L)
         ink.draw(this, "BARRACKS", p.sx(2.5f, y), p.sy(y), s, 0x88D6E6FFL, outline = 0L)
@@ -87,7 +87,7 @@ class SceneArt(ctx: Context) : Art(ctx) {
         }
     }
 
-    private fun DrawScope.item(p: Proj, it: LaneItem, t: Float) {
+    private fun DrawScope.item(p: Proj, it: LaneItem, t: Float, curDps: Float) {
         if (it.y > p.L + 1.5f) return
         val alpha = if (it.done) (1f - it.fade / 0.6f).coerceIn(0f, 1f) else 1f
         if (it.done && it.opened) return
@@ -140,7 +140,17 @@ class SceneArt(ctx: Context) : Art(ctx) {
             ItemKind.MEDIC -> { label = "+"; icon = "⛑" }
             else -> { label = ""; icon = "" }
         }
-        if (it.kind == ItemKind.WEAPON) gunIcon(cx, py - bh * 0.78f, u * 0.32f, it.payload, alpha)
+        if (it.kind == ItemKind.WEAPON) {
+            gunIcon(cx, py - bh * 0.78f, u * 0.32f, it.payload, alpha)
+            // is it an upgrade over the gun you're holding?
+            val d = Weapons.all[it.payload].dps
+            val (arrow, col) = when {
+                d > curDps * 1.05f -> "▲" to 0xFF7CFF8AL
+                d < curDps * 0.95f -> "▼" to 0xFFFF6B6BL
+                else -> "=" to 0xFFFFFFFFL
+            }
+            ink.draw(this, arrow, cx + bw * 0.62f, py - bh * 0.55f, u * 0.16f, col, alpha = alpha)
+        }
         else if (icon.isNotEmpty()) ink.draw(this, icon, cx, py - bh * 0.8f, u * 0.16f, 0xFFFFFFFFL, outline = 0L, alpha = alpha)
         ink.draw(this, label, cx, py - bh * 0.32f, u * 0.13f, 0xFFFFFFFFL, alpha = alpha)
         // HP pill

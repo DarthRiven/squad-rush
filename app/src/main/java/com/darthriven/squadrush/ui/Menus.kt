@@ -107,19 +107,6 @@ fun HomeScreen(host: AppHost) {
     val art = remember { SceneArt(ctx) }
     Box(Modifier.fillMaxSize()) {
         MenuBackdrop()
-        // animated marching armies behind the title
-        Canvas(Modifier.fillMaxWidth().height(260.dp).statusBarsPadding()) {
-            @Suppress("UNUSED_VARIABLE") val f = host.frame
-            val t = host.clock
-            val p = Proj(size.width, size.height * 3.2f, bottomFrac = 0.30f, topFrac = 0.05f)
-            with(art) {
-                for (i in 0 until 7) {
-                    val x = 0.25f + i * 0.42f
-                    val wob = sin(t * 2f + i) * 0.05f
-                    crowd(p, x, 2.5f + wob, 6, 6, 0.35f, blue = i < 3, t = t, back = false, scale = 1.4f)
-                }
-            }
-        }
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -131,7 +118,7 @@ fun HomeScreen(host: AppHost) {
                 Spacer(Modifier.weight(1f))
                 CoinPill(host)
             }
-            Spacer(Modifier.height(64.dp))
+            Spacer(Modifier.height(36.dp))
             Text("SQUAD RUSH", style = title(46.sp, Color.White))
             Row {
                 Text("BLUE ", style = title(18.sp, Pal.blueLight))
@@ -139,7 +126,20 @@ fun HomeScreen(host: AppHost) {
                 Text(" RED", style = title(18.sp, Pal.redLight))
             }
             Text("No ads. No purchases. Just the game.", style = body(12.sp, Color(0x99FFFFFF)))
-            Spacer(Modifier.weight(1f))
+            // two armies squaring up
+            Canvas(Modifier.fillMaxWidth().weight(1f)) {
+                @Suppress("UNUSED_VARIABLE") val f = host.frame
+                val t = host.clock
+                val p = Proj(size.width, size.height * 2.6f, bottomFrac = 0.34f, topFrac = 0.02f)
+                with(art) {
+                    for (i in 0 until 6) {
+                        val blue = i < 3
+                        val x = if (blue) 0.2f + i * 0.42f else 1.75f + (i - 3) * 0.42f
+                        val lunge = sin(t * 3f + i * 0.7f) * 0.08f
+                        crowd(p, x + if (blue) lunge else -lunge, 2.2f + (i % 2) * 0.5f, 7, 7, 0.38f, blue = blue, t = t, back = false, scale = 1.5f)
+                    }
+                }
+            }
             ModeCard(
                 host, Mode.LANE, "HOLD THE LINE", "Shoot your way up three lanes: hold off the horde in the middle while grabbing guns and troops on the sides.",
                 Brush.linearGradient(listOf(Color(0xFF8A4B12), Color(0xFF3A2410))), "🔫",
