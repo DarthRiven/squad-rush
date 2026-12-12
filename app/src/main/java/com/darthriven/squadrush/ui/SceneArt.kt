@@ -244,7 +244,13 @@ class SceneArt(ctx: Context) : Art(ctx) {
         // lane glow under the squad
         val lane = sim.lane
         quad(p, lane.toFloat(), lane + 1f, -0.4f, 0.8f, Color(0x22FFFFFF))
-        crowd(p, sim.x, y, sim.count, sim.shown, w, blue = true, t = t * 0.6f, back = true, weapon = sim.weapon.id, hurt = sim.hurt, scale = 1.15f, depth = 1.6f)
+        val helm = when (sim.tier) {
+            1 -> Color(0xFF2E7D32)
+            2 -> Color(0xFF1C1C1C)
+            3 -> Color(0xFFFFC107)
+            else -> Col.blueHelm
+        }
+        crowd(p, sim.x, y, sim.count, sim.shown, w, blue = true, t = t * 0.6f, back = true, weapon = sim.weapon.id, hurt = sim.hurt, scale = 1.15f, depth = 1.6f, helmet = helm)
         // muzzle flashes
         val n = sim.shown
         if (n > 0 && !sim.over) {

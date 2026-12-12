@@ -192,14 +192,10 @@ open class Art(ctx: Context) {
 
     /** Trees, rocks and sandbags along both edges. */
     fun DrawScope.roadside(p: Proj, scroll: Float, t: Float) {
-        var y = p.L + 0.5f - ((scroll % 3f) + 3f) % 3f
+        var yy = p.L + 3.5f - ((scroll % 3f) + 3f) % 3f
         var i = (scroll / 3f).toInt()
-        val items = ArrayList<Float>()
-        while (y > -3.5f) {
-            items.add(y)
-            y -= 3f
-        }
-        for (yy in items) {
+        while (yy > -3.5f) {
+            yy -= 3f
             i++
             for (side in 0..1) {
                 val x = if (side == 0) -0.55f - (i % 2) * 0.25f else 3.55f + ((i + 1) % 2) * 0.25f
@@ -306,7 +302,7 @@ open class Art(ctx: Context) {
     /** Draws a squad as a crowd of up to `shown` soldiers around world (x, y), back-to-front. */
     fun DrawScope.crowd(
         p: Proj, x: Float, y: Float, count: Int, shown: Int, width: Float, blue: Boolean, t: Float, back: Boolean,
-        weapon: Int = 0, hurt: Float = 0f, scale: Float = 1f, depth: Float = 1f,
+        weapon: Int = 0, hurt: Float = 0f, scale: Float = 1f, depth: Float = 1f, helmet: Color? = null,
     ) {
         val n = min(shown, 60)
         for (i in 0 until n) {
@@ -325,7 +321,7 @@ open class Art(ctx: Context) {
         }
         val body = if (blue) Col.blue else Col.red
         val dark = if (blue) Col.blueDark else Col.redDark
-        val helm = if (blue) Col.blueHelm else Col.redHelm
+        val helm = helmet ?: if (blue) Col.blueHelm else Col.redHelm
         for (q in 0 until n) {
             val i = order[q]
             val dx = com.darthriven.squadrush.game.Formation.dx(i, n, width)
