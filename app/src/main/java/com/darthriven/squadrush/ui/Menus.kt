@@ -136,7 +136,7 @@ fun HomeScreen(host: AppHost) {
                         val blue = i < 3
                         val x = if (blue) 0.2f + i * 0.42f else 1.75f + (i - 3) * 0.42f
                         val lunge = sin(t * 3f + i * 0.7f) * 0.08f
-                        crowd(p, x + if (blue) lunge else -lunge, 2.2f + (i % 2) * 0.5f, 7, 7, 0.38f, blue = blue, t = t, back = false, scale = 1.5f)
+                        crowd(p, x + if (blue) lunge else -lunge, 2.2f + (i % 2) * 0.5f, 7, 7, 0.38f, blue = blue, t = t, back = false, scale = 2.1f)
                     }
                 }
             }

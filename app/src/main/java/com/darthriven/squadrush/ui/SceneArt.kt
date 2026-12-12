@@ -405,7 +405,8 @@ class SceneArt(ctx: Context) : Art(ctx) {
             val py = p.sy(s.y)
             val hgt = u * 1.25f
             drawCircle(Brush.radialGradient(listOf(Color(0x88FFE066), Color.Transparent), center = Offset(px, py - hgt * 0.5f), radius = hgt), hgt, Offset(px, py - hgt * 0.5f))
-            soldier(px, py, hgt, Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFFFFC83D), t * 0.5f, 0f, back = true, flash = if (s.hurt > 0.7f) 1f else 0f, weapon = 6, kind = 2)
+            val flick = s.hurt > 0.7f && ((t * 18f).toInt() % 3 == 0)
+            soldier(px, py, hgt, Color(0xFF2563EB), Color(0xFF1E3A8A), Color(0xFFFFC83D), t * 0.5f, 0f, back = true, flash = if (flick) 1f else 0f, weapon = 6, kind = 2)
             badge(px, py - hgt * 1.15f, Format.num(n), max(10f, u * 0.2f), Color(0xFFC98E06), pop = s.pop)
             return
         }

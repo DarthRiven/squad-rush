@@ -381,8 +381,11 @@ open class Art(ctx: Context) {
             val px = p.sx(tx.x, tx.y)
             val py = p.sy(tx.y) - (0.5f + tx.rise * k) * u
             val grow = if (k < 0.15f) 0.6f + k / 0.15f * 0.5f else 1.1f - min(0.1f, (k - 0.15f))
-            val size = (if (tx.big) 0.42f else 0.3f) * max(u, p.laneW * 0.55f) * grow
-            ink.draw(this, tx.text, px, py, size, tx.color, alpha = if (k > 0.7f) (1f - k) / 0.3f else 1f)
+            val size = (if (tx.big) 0.36f else 0.28f) * max(u, p.laneW * 0.55f) * grow
+            // keep labels on screen
+            val half = ink.width(tx.text, size) / 2f + size * 0.2f
+            val cx = if (half * 2f >= p.w) p.w / 2f else px.coerceIn(half, p.w - half)
+            ink.draw(this, tx.text, cx, py, size, tx.color, alpha = if (k > 0.7f) (1f - k) / 0.3f else 1f)
         }
     }
 
