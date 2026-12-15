@@ -94,6 +94,9 @@ class AppHost(private val ctx: Context) {
     private var shotClock = 0f
     private var vibrator: Vibrator? = null
     private var lastBuzz = 0L
+    private var fortressDmg = 0f
+    private var fortressX = 1.5f
+    private var fortressClock = 0f
     private var hintIndex = 0
     private var hintClock = 0f
 
@@ -416,6 +419,14 @@ class AppHost(private val ctx: Context) {
         sim.advance(dt)
         for (e in sim.events) gateEvent(sim, e)
         sim.events.clear()
+        fortressClock += dt
+        if (fortressClock >= 0.45f) {
+            fortressClock = 0f
+            if (fortressDmg >= 1f) {
+                fx.text(fortressX, GateSim.RED_Y - 1.6f, "-" + Format.num(fortressDmg), 0xFFFFC83DL, big = fortressDmg >= 20f, life = 0.9f, rise = 1f)
+                fortressDmg = 0f
+            }
+        }
         gateHints(b, sim, dt)
     }
 
@@ -450,10 +461,14 @@ class AppHost(private val ctx: Context) {
             }
             is GateEvent.BaseHit -> {
                 if (e.red) {
-                    sound.play(Sfx.BOOM, 0.8f, 0.9f, 120)
-                    fx.burst(e.x, GateSim.RED_Y, 0xFFFF8A2AL, 16, 2.4f, 0.07f, 0.6f)
-                    fx.smoke(e.x, GateSim.RED_Y, 4, 0.35f)
-                    fx.text(e.x, GateSim.RED_Y - 1.2f, "-" + Format.num(e.dmg), 0xFFFFC83DL, big = true, life = 1f)
+                    // The stream hits the fortress many times a second: total it up and show it in bursts.
+                    fortressDmg += e.dmg
+                    fortressX = e.x
+                    fx.burst(e.x, GateSim.RED_Y, 0xFFFF8A2AL, if (e.dmg >= 10f) 14 else 3, 2.2f, 0.06f, 0.5f)
+                    if (e.dmg >= 10f) {
+                        sound.play(Sfx.BOOM, 0.8f, 0.9f, 120)
+                        fx.smoke(e.x, GateSim.RED_Y, 4, 0.35f)
+                    } else sound.play(Sfx.HIT, 0.35f, 0.8f, 90)
                 } else {
                     sound.play(Sfx.BASE_HIT, 0.9f)
                     fx.redFlash = min(1f, fx.redFlash + 0.6f)

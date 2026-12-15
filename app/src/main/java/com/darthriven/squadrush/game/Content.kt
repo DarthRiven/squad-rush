@@ -141,7 +141,7 @@ object Upgrades {
         UpgradeDef(G_SIEGE, Mode.GATE, "🔨", "Siege Gear", "Damage your troops do to the red fortress.", 20, 70, 1.2) { "x${fmt2(GateStats.siege(it))} damage" },
         UpgradeDef(G_CHAMP, Mode.GATE, "🛡", "Champion", "A giant you can send in when the meter fills.", 20, 90, 1.25) { "${GateStats.champStrengthPct(it)}% strength" },
         UpgradeDef(G_SPEED, Mode.GATE, "👟", "Forced March", "How fast your squads run.", 10, 90, 1.35) { "+" + pct(GateStats.speed(it) - 1.0) + " speed" },
-    )
+    ).sortedBy { it.id } // index == id
 
     fun forMode(m: Mode) = all.filter { it.mode == m }
 }
