@@ -35,11 +35,12 @@ demo "screen=lane;level=14;auto=1;seen=1;ff=40;ups=4" 3;             shot 06_lan
 demo "screen=lane;level=24;auto=1;seen=1;ff=55;ups=8" 3;             shot 07_lane_l24_swarm
 demo "screen=lane;level=33;auto=1;seen=1;ff=45;ups=10" 3;            shot 08_lane_l33_flank
 
-demo "screen=gate;level=1;seen=1" 2
-# hold to load, drag right, release
-adb shell input swipe $((W / 2)) $((H * 70 / 100)) $((W * 75 / 100)) $((H * 70 / 100)) 2500 &
-sleep 1.6;                                                          shot 09_gate_loading
-sleep 4;                                                            shot 10_gate_launched
+demo "screen=gate;level=1;seen=1" 3
+# steer the stream: drag right and hold there
+adb shell input swipe $((W / 2)) $((H * 70 / 100)) $((W * 75 / 100)) $((H * 70 / 100)) 1500
+sleep 2;                                                            shot 09_gate_stream_right
+adb shell input swipe $((W * 75 / 100)) $((H * 70 / 100)) $((W * 25 / 100)) $((H * 70 / 100)) 1500
+sleep 3;                                                            shot 10_gate_stream_left
 demo "screen=gate;level=3;auto=1;seen=1;ff=14;ups=1" 2;                    shot 11_gate_l3_auto
 demo "screen=gate;level=13;auto=1;seen=1;ff=22;ups=4" 2;             shot 12_gate_l13
 demo "screen=gate;level=24;auto=1;seen=1;ff=26;ups=8" 2;             shot 13_gate_l24_moving
