@@ -405,8 +405,18 @@ class GateSim(val number: Int, val load: GateLoadout, val endless: Boolean = fal
                 d = min(d, min(sb, sr))
                 b.count -= d / tb
                 r.count -= d / r.power
+                // Settle leftovers under one soldier so every soldier counts exactly once.
+                if (b.count < 0.999f) {
+                    r.count = max(0f, r.count - b.count * tb / r.power)
+                    d += b.count * tb
+                    b.count = 0f
+                }
+                if (r.count < 0.999f) {
+                    if (b.count > 0f) b.count = max(0f, b.count - r.count * r.power / tb)
+                    d += r.count * r.power
+                    r.count = 0f
+                }
                 if (b.count < 0.999f) b.count = 0f
-                if (r.count < 0.999f) r.count = 0f
                 b.hurt = 1f
                 r.hurt = 1f
                 redKilled += d
