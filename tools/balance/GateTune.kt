@@ -21,7 +21,7 @@ fun main(args: Array<String>) {
             n <= 10 -> 0.85f
             else -> 0.80f - 0.02f * k - 0.005f * (n / 10)
         }
-        var lo = 0.05f; var hi = 1.5f
+        var lo = 0.05f; var hi = 2.5f
         repeat(11) {
             val mid = (lo + hi) / 2
             val (wr, _) = grate(n, mid, 0.5f, 16)

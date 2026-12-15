@@ -28,6 +28,7 @@ class LaneLoadout(
     val medicEvery: Float,
     val crateHp: Float,
     val recruit: Float,
+    val gateCap: Float = 1f,
 ) {
     companion object {
         fun from(up: IntArray) = LaneLoadout(
@@ -39,6 +40,7 @@ class LaneLoadout(
             medicEvery = LaneStats.medicEvery(up[Upgrades.L_MEDIC]).toFloat(),
             crateHp = LaneStats.crateHp(up[Upgrades.L_SALVAGE]).toFloat(),
             recruit = LaneStats.recruit(up[Upgrades.L_RECRUIT]).toFloat(),
+            gateCap = LaneStats.gateCap(up[Upgrades.L_GATECAP]).toFloat(),
         )
     }
 }
@@ -66,7 +68,7 @@ object LaneCampaign {
         5 -> "Stand on a lane line and your squad splits its fire between both lanes."
         10 -> "A Warlord leads this assault. Bring firepower."
         11 -> "Shield troopers: armour soaks up small hits. Sniper rounds, rockets and promoted troops cut through."
-        21 -> "Runners: fast and fragile, in big swarms. Rockets and shotguns are your friends."
+        21 -> "Runners: fast and fragile, in big swarms. Rockets and fast-firing guns are your friends."
         31 -> "Flankers: enemies now walk down the supply lanes too. They block your shots and still hurt if they reach you."
         41 -> "Last Stand: Warlords can appear mid-battle. Keep your squad growing."
         else -> null
@@ -80,11 +82,11 @@ object LaneCampaign {
 object LaneDesign {
     /** Pressure: the share of an expected squad's firepower that the middle lane needs. Tuned by simulation. */
     val theta = floatArrayOf(
-        0.700f, 0.750f, 0.618f, 1.144f, 1.144f, 1.142f, 0.944f, 0.869f, 1.144f, 0.904f,
-        1.150f, 0.701f, 1.150f, 0.882f, 1.005f, 0.906f, 0.999f, 1.150f, 0.905f, 1.000f,
-        0.900f, 0.735f, 0.848f, 0.922f, 1.010f, 0.870f, 1.047f, 0.864f, 1.047f, 0.925f,
-        0.846f, 1.161f, 1.600f, 1.600f, 1.600f, 1.374f, 1.600f, 1.312f, 1.600f, 1.600f,
-        1.300f, 1.378f, 1.588f, 1.600f, 1.600f, 1.398f, 1.600f, 1.534f, 1.088f, 1.370f,
+        0.700f, 0.750f, 0.618f, 1.063f, 0.859f, 1.063f, 0.944f, 0.869f, 1.063f, 0.904f,
+        1.134f, 0.701f, 1.134f, 0.882f, 1.005f, 0.906f, 0.973f, 1.134f, 0.905f, 1.000f,
+        0.900f, 0.735f, 0.848f, 0.922f, 1.047f, 0.865f, 1.047f, 0.864f, 1.047f, 0.925f,
+        0.846f, 0.991f, 1.600f, 1.600f, 1.562f, 1.308f, 1.396f, 1.266f, 1.600f, 1.600f,
+        1.308f, 1.044f, 1.440f, 1.600f, 1.600f, 1.410f, 1.600f, 1.534f, 1.082f, 1.370f,
     )
 
     /** Starting soldiers a typical player has by level n. */

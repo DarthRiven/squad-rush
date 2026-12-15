@@ -1,7 +1,7 @@
 import com.darthriven.squadrush.game.*
 
 fun designGate(n: Int): GateLoadout = GateLoadout(
-    regen = GateDesign.regen(n), cap = GateDesign.cap(n), load = 14f * (1f + 0.016f * (n - 1)).coerceAtMost(1.8f),
+    regen = GateDesign.regen(n), refill = GateDesign.REFILL, sapper = 1f,
     tough = GateDesign.tough(n), baseHp = GateDesign.baseHp(n), siege = GateDesign.siege(n),
     champ = 1f + 0.036f * (n - 1), champCharge = 1f, speed = 1f,
 )
@@ -14,16 +14,15 @@ fun runGate(n: Int, load: GateLoadout, bot: GateBot, maxT: Float = 300f, trace: 
         sim.step()
         if (trace) {
             for (e in sim.events) when (e) {
-                is GateEvent.Launch -> println("  t=%.1f launch %d @%.2f".format(sim.time, e.n, e.x))
-                is GateEvent.Pass -> if (!e.red) println("  t=%.1f pass %s %d->%d".format(sim.time, e.gate.label(), e.before, e.after))
+                is GateEvent.Pass -> if (!e.red && e.after - e.before >= 5) println("  t=%.1f pass %s %d->%d".format(sim.time, e.gate.label(), e.before, e.after))
                 is GateEvent.BaseHit -> println("  t=%.1f %s base hit %.0f".format(sim.time, if (e.red) "RED" else "BLUE", e.dmg))
                 is GateEvent.ChampionOut -> println("  t=%.1f CHAMPION".format(sim.time))
                 else -> {}
             }
             if (sim.time >= next) {
                 next += 5f
-                println("t=%.0f res=%.0f blue=%.0f red=%.0f/%.0f champ=%.2f squads=%s".format(sim.time, sim.reserve, sim.blueHp, sim.redHp, sim.redMax, sim.champMeter,
-                    sim.squads.joinToString(" ") { (if (it.red) "R" else "B") + "%.0f@(%.1f,%.0f)".format(it.count, it.x, it.y) }))
+                println("t=%.0f cannon=%.2f blue=%.0f red=%.0f/%.0f champ=%.2f squads=%s".format(sim.time, sim.cannonX, sim.blueHp, sim.redHp, sim.redMax, sim.champMeter,
+                    sim.squads.filter { it.red || it.count > 3 }.joinToString(" ") { (if (it.red) "R" else "B") + "%.0f@(%.1f,%.0f)".format(it.count, it.x, it.y) }))
             }
         }
         sim.events.clear()

@@ -78,7 +78,7 @@ fun BattleScreen(host: AppHost, battle: Battle) {
                         val canPlay = !battle.paused && host.result == null && host.intro == null && battle.laneBot == null && battle.gateBot == null
                         val startTarget = lane?.targetX ?: 1.5f
                         val startX = down.position.x
-                        if (canPlay && gate != null) gate.startLoading(p.worldX(down.position.x))
+                        if (canPlay && gate != null) gate.aim(p.worldX(down.position.x))
                         while (true) {
                             val ev = awaitPointerEvent()
                             val ch = ev.changes.firstOrNull { it.id == down.id } ?: ev.changes.first()
@@ -89,7 +89,6 @@ fun BattleScreen(host: AppHost, battle: Battle) {
                             ch.consume()
                             if (ev.changes.none { it.pressed }) break
                         }
-                        if (canPlay && gate != null) gate.release()
                     }
                 },
         ) {
@@ -214,11 +213,11 @@ private fun GateHud(host: AppHost, battle: Battle, sim: GateSim) {
                 }
                 Spacer(Modifier.height(5.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("TROOPS", style = body(10.sp, Pal.blueLight))
+                    Text("STREAM", style = body(10.sp, Pal.blueLight))
                     Spacer(Modifier.width(6.dp))
-                    Box(Modifier.weight(1f)) { Bar(sim.reserve / sim.load.cap, color = Pal.blue, height = 12.dp) }
-                    Spacer(Modifier.width(6.dp))
-                    Text("${sim.reserve.toInt()}/${sim.load.cap.toInt()}", style = title(13.sp))
+                    Text(fmt1(sim.load.regen.toDouble()) + " soldiers/s", style = title(13.sp))
+                    Spacer(Modifier.weight(1f))
+                    Text("Drag to steer", style = body(10.sp, Color(0x99FFFFFF)))
                 }
             }
             Spacer(Modifier.width(10.dp))
@@ -411,9 +410,10 @@ private fun defeatTip(mode: Mode): String = if (mode == Mode.LANE) {
     ).random()
 } else {
     listOf(
-        "x gates love big squads; + gates favour small ones.",
-        "+ gates refill after each use. Spread your launches.",
-        "Intercept red squads early, before they reach red gates.",
+        "x gates multiply every soldier; keep your stream on them.",
+        "+ gates refill after use. Sweep across them when they're full.",
+        "Steer into red squads early, before they reach red gates.",
+        "Minus gates swallow troops until empty. Don't feed them.",
         "Save your Champion for a big red wave.",
     ).random()
 }

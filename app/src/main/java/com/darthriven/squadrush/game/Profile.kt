@@ -46,7 +46,7 @@ class Profile {
     fun save(): String {
         val sb = StringBuilder()
         fun put(k: String, v: Any) { sb.append(k).append('=').append(v).append('\n') }
-        put("v", 1)
+        put("v", 2)
         put("coins", coins)
         put("laneStars", laneStars.joinToString(","))
         put("gateStars", gateStars.joinToString(","))
@@ -86,6 +86,17 @@ class Profile {
             ints("laneStars", p.laneStars)
             ints("gateStars", p.gateStars)
             ints("up", p.up)
+            val version = m["v"]?.toIntOrNull() ?: 1
+            if (version < 2) {
+                // Gate Wars v2 replaced the reserve upgrades (Barracks Size, Quick Deploy) with
+                // Gate Engineers and Sappers: refund what was spent on the old ones.
+                val oldCap = UpgradeDef(-1, Mode.GATE, "", "", "", 20, 60, 1.22) { "" }
+                val oldLoad = UpgradeDef(-1, Mode.GATE, "", "", "", 10, 80, 1.35) { "" }
+                for (l in 0 until p.up[Upgrades.G_CAP].coerceAtMost(20)) p.coins += oldCap.cost(l)
+                for (l in 0 until p.up[Upgrades.G_LOAD].coerceAtMost(10)) p.coins += oldLoad.cost(l)
+                p.up[Upgrades.G_CAP] = 0
+                p.up[Upgrades.G_LOAD] = 0
+            }
             for (u in Upgrades.all) p.up[u.id] = p.up[u.id].coerceIn(0, u.max)
             p.laneBest = m["laneBest"]?.toIntOrNull() ?: 0
             p.laneBestTime = m["laneBestTime"]?.toIntOrNull() ?: 0

@@ -193,9 +193,10 @@ class SceneArt(ctx: Context) : Art(ctx) {
         val accent = Color(Weapons.all[id].color).copy(alpha = alpha)
         val h = w * 0.22f
         when (id) {
-            3 -> { // shotgun: long double barrel
-                drawRect(c, topLeft = Offset(cx - w * 0.5f, cy - h * 0.5f), size = Size(w, h * 0.5f))
-                drawRect(c, topLeft = Offset(cx - w * 0.5f, cy), size = Size(w * 0.8f, h * 0.4f))
+            3 -> { // carbine: compact rifle with a red-dot sight
+                drawRect(c, topLeft = Offset(cx - w * 0.45f, cy - h * 0.35f), size = Size(w * 0.95f, h * 0.5f))
+                drawRect(c, topLeft = Offset(cx - w * 0.12f, cy), size = Size(w * 0.15f, h * 0.8f))
+                drawRect(accent, topLeft = Offset(cx - w * 0.05f, cy - h * 0.75f), size = Size(w * 0.18f, h * 0.35f))
             }
             5 -> { // sniper
                 drawRect(c, topLeft = Offset(cx - w * 0.55f, cy - h * 0.25f), size = Size(w * 1.1f, h * 0.45f))
@@ -379,10 +380,11 @@ class SceneArt(ctx: Context) : Art(ctx) {
             g.side == GateSide.RED -> ink.draw(this, "RED ONLY", cx, py - gh * 0.12f, u * 0.1f, 0xFFFFB4B4L)
             g.side == GateSide.BOTH -> ink.draw(this, "BOTH SIDES", cx, py - gh * 0.12f, u * 0.1f, 0xFFE9D5FFL)
         }
-        if (g.op == GateOp.ADD && g.side != GateSide.RED) {
-            // refill bar
+        if (g.pool && g.side != GateSide.RED) {
+            // refill bar: + gates hand out what they hold, − gates swallow it
             val bw = (x1 - x0) * 0.7f
-            hpBar(cx, py - gh * 0.2f, bw, max(3f, u * 0.035f), g.charge, if (g.charge >= 1f) Color(0xFF7CFFB2) else Color(0xFFFFE066))
+            val col = if (g.op == GateOp.SUB) Color(0xFFFF8A80) else if (g.charge >= 1f) Color(0xFF7CFFB2) else Color(0xFFFFE066)
+            hpBar(cx, py - gh * 0.2f, bw, max(3f, u * 0.035f), g.charge, col)
         }
         if (g.flips) {
             val r = u * 0.09f
@@ -413,9 +415,12 @@ class SceneArt(ctx: Context) : Art(ctx) {
         val shown = min(n, if (s.red) 24 else 24)
         val w = s.width()
         crowd(p, s.x, s.y, n, shown, w * 0.95f, blue = !s.red, t = t * 0.7f, back = !s.red, weapon = 1, hurt = s.hurt, scale = if (s.brute) 1.35f else 1f, depth = 1f)
-        val by = p.sy(s.y + 0.6f) - u * 0.55f
-        val col = if (s.red) (if (s.brute) Color(0xFF7F1D1D) else Color(0xFFC62828)) else Color(0xFF1D4FB8)
-        badge(p.sx(s.x, s.y), by, Format.num(n), max(9f, u * 0.17f), col, pop = s.pop)
+        if (s.red || n >= 2) {
+            val by = p.sy(s.y + 0.6f) - u * 0.55f
+            val col = if (s.red) (if (s.brute) Color(0xFF7F1D1D) else Color(0xFFC62828)) else Color(0xFF1D4FB8)
+            val size = if (s.red || n >= 10) max(9f, u * 0.17f) else max(8f, u * 0.12f)
+            badge(p.sx(s.x, s.y), by, Format.num(n), size, col, pop = s.pop)
+        }
     }
 
     private fun DrawScope.homeBase(p: Proj, sim: GateSim, t: Float) {
@@ -443,28 +448,25 @@ class SceneArt(ctx: Context) : Art(ctx) {
             path.close()
             drawPath(path, Color(0xFF3B82F6))
         }
-        // aim guide when loading
-        val ax = sim.aimX
-        if (sim.loading) {
-            val pe = PathEffect.dashPathEffect(floatArrayOf(14f, 12f), (t * 60f) % 26f)
-            val ys = floatArrayOf(0.9f, 6f, 12f, 18f, 24f)
-            for (i in 0 until ys.size - 1) {
-                drawLine(Color(0x99FFFFFF), Offset(p.sx(ax, ys[i]), p.sy(ys[i])), Offset(p.sx(ax, ys[i + 1]), p.sy(ys[i + 1])), strokeWidth = max(2f, p.u(ys[i]) * 0.025f), pathEffect = pe)
-            }
+        // faint guide showing where the stream is heading
+        val ax = sim.cannonX
+        val pe = PathEffect.dashPathEffect(floatArrayOf(14f, 12f), -(t * 60f) % 26f)
+        val ys = floatArrayOf(0.9f, 6f, 12f, 18f, 24f)
+        for (i in 0 until ys.size - 1) {
+            drawLine(Color(0x55FFFFFF), Offset(p.sx(ax, ys[i]), p.sy(ys[i])), Offset(p.sx(ax, ys[i + 1]), p.sy(ys[i + 1])), strokeWidth = max(2f, p.u(ys[i]) * 0.02f), pathEffect = pe)
         }
         // launcher
         val ly = GateSim.LAUNCH_Y - 0.3f
         val lu = p.u(ly)
-        val lx = p.sx(ax, ly)
+        val lx = p.sx(sim.cannonX, ly)
         val lpy = p.sy(ly)
         drawOval(Col.shadow, topLeft = Offset(lx - lu * 0.3f, lpy - lu * 0.06f), size = Size(lu * 0.6f, lu * 0.14f))
-        val glow = if (sim.loading) 0.5f + 0.5f * sin(t * 14f) else 0f
-        drawCircle(lerpC(Color(0xFF2B3A67), Color(0xFF8EC5FF), glow * 0.5f), lu * 0.24f, Offset(lx, lpy - lu * 0.18f))
-        drawRoundRect(Color(0xFF1B2440), topLeft = Offset(lx - lu * 0.09f, lpy - lu * 0.62f), size = Size(lu * 0.18f, lu * 0.42f), cornerRadius = CornerRadius(lu * 0.06f))
-        drawRoundRect(Color(0xFF8EC5FF), topLeft = Offset(lx - lu * 0.11f, lpy - lu * 0.66f), size = Size(lu * 0.22f, lu * 0.08f), cornerRadius = CornerRadius(lu * 0.04f))
+        val kick = sim.recoil * lu * 0.05f
+        drawCircle(Color(0xFF2B3A67), lu * 0.24f, Offset(lx, lpy - lu * 0.18f))
+        drawRoundRect(Color(0xFF1B2440), topLeft = Offset(lx - lu * 0.09f, lpy - lu * 0.62f + kick), size = Size(lu * 0.18f, lu * 0.42f), cornerRadius = CornerRadius(lu * 0.06f))
+        drawRoundRect(Color(0xFF8EC5FF), topLeft = Offset(lx - lu * 0.11f, lpy - lu * 0.66f + kick), size = Size(lu * 0.22f, lu * 0.08f), cornerRadius = CornerRadius(lu * 0.04f))
         drawCircle(Color(0xFF3B82F6), lu * 0.14f, Offset(lx, lpy - lu * 0.18f))
-        val ch = sim.chamber.toInt()
-        if (sim.loading || ch > 0) badge(lx, lpy - lu * 0.85f, "$ch", lu * 0.2f, Color(0xFF1D4FB8), pop = glow * 0.2f)
+        if (sim.recoil > 0.6f) drawCircle(Color(0x99FFF3B0), lu * 0.08f * sim.recoil, Offset(lx, lpy - lu * 0.7f + kick))
     }
 
     private fun lerpC(a: Color, b: Color, t: Float): Color {

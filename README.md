@@ -6,14 +6,20 @@ An ad-free, purchase-free take on the "shoot the lanes" and "+/x gate" games fro
 
 Three lanes. Red troops march down the **middle**. Supplies roll down the sides:
 
-- **Armory (left)**: crates you shoot open for new guns (Rifle, SMG, Shotgun, Assault Rifle, Sniper, Rockets, Minigun, Laser), +damage, +fire rate and piercing rounds. Only take a gun if it's an upgrade for the fight you're in.
+- **Armory (left)**: crates you shoot open for new guns (Rifle, SMG, Carbine, Assault Rifle, Sniper, Rockets, Minigun, Laser), +damage, +fire rate and piercing rounds. Only take a gun if it's an upgrade for the fight you're in.
 - **Barracks (right)**: troop gates climb as you shoot them; stand in the lane when one arrives to add its number to your squad (and step away from negative ones). Also rank-up crates, medic tents and x1.5 squad crates.
 
 Drag to move. Your squad fires up whichever lane it stands in; stand on a lane line and it splits fire between two lanes. Every second spent on the sides is a second the middle gets closer. Chapters add shield troopers (armour shrugs off small bullets), runner swarms, flankers on the supply lanes and Warlord bosses.
 
 ## Gate Wars
 
-Red fortress at the top, your base at the bottom. Hold to load troops from your reserve, slide to aim, let go to launch. Squads run through gates that **add, multiply, subtract, divide or add a percentage**. A big squad wants x gates, a small one often does better with + gates, and + gates empty when used and refill over a few seconds. Squads that meet fight it out; the bigger side survives with the difference. Later chapters add minus and divide gates, sliding gates, gates that flip value on a timer, red-only gates that power up enemy squads, and purple gates that work for both sides. Beat red troops to charge your Champion.
+Red fortress at the top, your base at the bottom. Your cannon fires a nonstop stream of soldiers; drag left and right to steer it. Gates change the stream as it runs through:
+
+- **x, % and ÷ gates** work on every soldier that passes (x2 turns each soldier into two).
+- **+ gates** hold a pile of troops that your next soldiers grab, then refill over a few seconds. Sweep across them when they're full and keep the stream on x gates in between.
+- **− gates** swallow troops until they're empty, then refill.
+
+Whether a +40 beats a x2 depends on how strong your stream is at that point, and gates earlier in the line change that. Groups that meet fight one for one. Later chapters add sliding gates, gates that flip value on a timer, red-only gates that power up enemy squads, and purple gates that multiply whoever walks through. Beat red troops to charge your Champion.
 
 ## Balance
 

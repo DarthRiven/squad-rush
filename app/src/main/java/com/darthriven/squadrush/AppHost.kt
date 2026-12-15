@@ -205,7 +205,7 @@ class AppHost(private val ctx: Context) {
         }
         if (auto) {
             b.laneBot = if (mode == Mode.LANE) LaneBot(1f, LaneBot.Style.SMART, 3) else null
-            b.gateBot = if (mode == Mode.GATE) GateBot(1f, GateBot.Style.SMART, 3) else null
+            b.gateBot = if (mode == Mode.GATE) GateBot(0.8f, GateBot.Style.SMART, 3) else null
         }
         battle = b
         screen = Screen.BATTLE
@@ -421,27 +421,23 @@ class AppHost(private val ctx: Context) {
 
     private fun gateEvent(sim: GateSim, e: GateEvent) {
         when (e) {
-            is GateEvent.Launch -> {
-                sound.play(Sfx.LAUNCH, 0.7f, 1.1f - min(0.4f, e.n / 200f))
-                fx.burst(e.x, GateSim.LAUNCH_Y, 0xFF8EC5FFL, 10, 1.8f, 0.05f, 0.4f, 1.2f)
-                fx.smoke(e.x, GateSim.LAUNCH_Y, 3, 0.2f, 0x88C8D4F0L)
-                buzz(15, 70)
-            }
             is GateEvent.Pass -> {
                 val gy = e.gate.y
                 if (e.red) {
                     if (e.after > e.before) fx.text(e.x, gy, "RED ${e.gate.label()}", 0xFFFF6B6BL, life = 0.9f)
                     return
                 }
-                val good = e.after >= e.before
-                if (good) {
-                    sound.play(Sfx.GATE_GOOD, 0.7f, (0.9f + min(0.5f, e.after / max(1f, e.before.toFloat()) * 0.12f)), 70)
-                    fx.text(e.x, gy + 0.4f, "${e.after}", 0xFF8EC5FFL, big = e.after >= 2 * e.before, life = 0.9f)
-                    fx.burst(e.x, gy, 0xFF8EC5FFL, 10, 1.6f, 0.045f, 0.45f)
+                val diff = e.after - e.before
+                if (diff == 0) return
+                val big = kotlin.math.abs(diff) >= 4 || e.before >= 4
+                if (diff > 0) {
+                    sound.play(Sfx.GATE_GOOD, if (big) 0.7f else 0.25f, 0.9f + min(0.5f, diff / 60f), if (big) 70 else 110)
+                    if (big) fx.text(e.x, gy + 0.4f, "+$diff", 0xFF8EC5FFL, big = diff >= 20, life = 0.9f)
+                    fx.burst(e.x, gy, 0xFF8EC5FFL, if (big) 10 else 2, 1.6f, 0.045f, 0.45f)
                 } else {
-                    sound.play(Sfx.GATE_BAD, 0.7f, 1f, 90)
-                    fx.text(e.x, gy + 0.4f, "${e.after}", 0xFFFF6B6BL, big = false, life = 0.9f)
-                    fx.burst(e.x, gy, 0xFFEF4444L, 8, 1.4f, 0.045f, 0.4f)
+                    sound.play(Sfx.GATE_BAD, if (big) 0.7f else 0.25f, 1f, if (big) 90 else 140)
+                    if (big) fx.text(e.x, gy + 0.4f, "$diff", 0xFFFF6B6BL, big = false, life = 0.9f)
+                    fx.burst(e.x, gy, 0xFFEF4444L, if (big) 8 else 2, 1.4f, 0.045f, 0.4f)
                 }
             }
             is GateEvent.Wiped -> {
@@ -512,10 +508,10 @@ class AppHost(private val ctx: Context) {
         if (b.endless || b.level > 3 || b.gateBot != null) return
         hintClock += dt
         val want: String? = when (hintIndex) {
-            0 -> if (sim.time > 0.5f) "Hold to load troops, slide to aim, let go to launch" else null
-            1 -> if (sim.launched >= 1 && sim.gatesPassed >= 1) "Gates change your squad. Compare them before you let go" else null
-            2 -> if (sim.squads.any { it.red && it.y < 18f }) "Red squad coming! Launch into its column to stop it" else null
-            3 -> if (sim.gates.any { it.op == GateOp.ADD && it.side == GateSide.BLUE && it.charge < 0.5f }) "+ gates refill after use. x gates never run out" else null
+            0 -> if (sim.time > 0.5f) "Your cannon never stops firing. Drag left and right to steer the stream" else null
+            1 -> if (sim.gatesPassed >= 3) "x gates multiply every soldier that runs through them" else null
+            2 -> if (sim.squads.any { it.red && it.y < 18f }) "Red squad coming! Steer your stream into its column to stop it" else null
+            3 -> if (sim.gates.any { it.op == GateOp.ADD && it.side == GateSide.BLUE && it.charge < 0.5f }) "+ gates refill after your troops grab them. Sweep across when they're full" else null
             else -> null
         }
         if (want != null && hint == null) {
@@ -564,7 +560,7 @@ class AppHost(private val ctx: Context) {
         } else {
             val s = b.gate!!
             profile.gatesPassed += s.gatesPassed
-            profile.troopsLaunched += s.launched
+            profile.troopsLaunched += s.fired
             profile.biggestSquad = max(profile.biggestSquad, s.bestSquad)
             profile.kills += s.redKilled.toLong()
             if (b.endless) {
@@ -583,7 +579,7 @@ class AppHost(private val ctx: Context) {
                 lines.add("Base health" to "${(s.blueHpFrac * 100).toInt()}%")
                 lines.add("Biggest squad" to Format.num(s.bestSquad))
                 lines.add("Gates passed" to "${s.gatesPassed}")
-                lines.add("Squads launched" to "${s.launched}")
+                lines.add("Soldiers fired" to Format.num(s.fired))
             }
         }
         if (won) profile.wins++

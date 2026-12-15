@@ -248,7 +248,7 @@ class LaneSim(val number: Int, val load: LaneLoadout, val endless: Boolean = fal
         while (director.items.isNotEmpty() && director.items.first().t <= time) {
             val s = director.items.removeFirst()
             val hp = if (s.kind == ItemKind.GATE) 0f else s.hp * load.crateHp
-            val cap = if (s.kind == ItemKind.GATE) (s.cap * (0.5f + 0.5f * load.recruit)).roundToInt().toFloat() else 0f
+            val cap = if (s.kind == ItemKind.GATE) (s.cap * load.gateCap).roundToInt().toFloat() else 0f
             val v0 = if (s.kind == ItemKind.GATE) s.v0 + floor((load.recruit - 1f) * 8f) else 0f
             items.add(LaneItem(nextId++, s.kind, s.lane, L + 0.5f, hp, s.payload, v0, cap, s.cost / load.recruit))
         }

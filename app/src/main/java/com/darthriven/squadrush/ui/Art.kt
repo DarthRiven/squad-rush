@@ -282,8 +282,8 @@ open class Art(ctx: Context) {
         }
         // gun
         val gx = px + w * 0.42f
-        val gunLen = hgt * (when (weapon) { 5 -> 0.62f; 7 -> 0.5f; 6 -> 0.48f; 3 -> 0.42f; 0 -> 0.22f; else -> 0.4f })
-        val gunW = hgt * (when (weapon) { 7, 6 -> 0.13f; 3 -> 0.09f; else -> 0.07f })
+        val gunLen = hgt * (when (weapon) { 5 -> 0.62f; 7 -> 0.5f; 6 -> 0.48f; 3 -> 0.36f; 0 -> 0.22f; else -> 0.4f })
+        val gunW = hgt * (when (weapon) { 7, 6 -> 0.13f; else -> 0.07f })
         if (back) {
             drawLine(Col.gun, Offset(gx, ty + hgt * 0.18f), Offset(gx, ty + hgt * 0.18f - gunLen), strokeWidth = gunW, cap = StrokeCap.Round)
             if (weapon == 8) drawLine(Color(0xFF7DF9FF), Offset(gx, ty + hgt * 0.1f - gunLen * 0.6f), Offset(gx, ty + hgt * 0.18f - gunLen), strokeWidth = gunW * 0.5f)

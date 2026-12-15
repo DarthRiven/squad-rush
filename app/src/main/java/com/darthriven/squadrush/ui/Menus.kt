@@ -146,7 +146,7 @@ fun HomeScreen(host: AppHost) {
             )
             Spacer(Modifier.height(12.dp))
             ModeCard(
-                host, Mode.GATE, "GATE WARS", "Launch squads through + and x gates, out-multiply the red army and flatten their fortress.",
+                host, Mode.GATE, "GATE WARS", "Steer a nonstop stream of soldiers through + and x gates, out-multiply the red army and flatten their fortress.",
                 Brush.linearGradient(listOf(Color(0xFF1D4FB8), Color(0xFF7F1D1D))), "⚔",
             )
             Spacer(Modifier.height(12.dp))
@@ -407,6 +407,7 @@ fun SettingsScreen(host: AppHost) {
                             Stat("Red troops defeated", Format.num(p.kills))
                             Stat("Biggest squad", Format.num(p.biggestSquad))
                             Stat("Gates passed", Format.num(p.gatesPassed))
+                            Stat("Soldiers fired", Format.num(p.troopsLaunched))
                             Stat("Supply crates opened", Format.num(p.cratesOpened))
                             Stat("Coins earned", Format.num(p.coinsEarned))
                             Stat("Time in battle", "${p.playSeconds / 3600}h ${(p.playSeconds / 60) % 60}m")
@@ -418,7 +419,7 @@ fun SettingsScreen(host: AppHost) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("How it works", style = title(17.sp))
                             Text("Hold the Line: drag to switch lanes. Enemies come down the middle. Shoot crates on the left for guns and boosts; shoot troop gates on the right and stand in that lane when they arrive.", style = body(12.sp, Color(0xCCFFFFFF)))
-                            Text("Gate Wars: hold to load troops, slide to aim, release to launch. Gates add, multiply, subtract or divide your squad. Squads that meet fight; the bigger one survives.", style = body(12.sp, Color(0xCCFFFFFF)))
+                            Text("Gate Wars: your cannon fires nonstop; drag to steer the stream. x, % and ÷ gates work on every soldier. + gates hand out a pile of troops then refill; − gates swallow troops until empty. Groups that meet fight one for one.", style = body(12.sp, Color(0xCCFFFFFF)))
                         }
                     }
                 }

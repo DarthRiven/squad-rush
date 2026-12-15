@@ -25,9 +25,12 @@ class GateSpec(
 
 /** The loadout a Gate Wars battle starts with, from permanent upgrades. */
 class GateLoadout(
+    /** Soldiers the cannon fires per second. */
     val regen: Float,
-    val cap: Float,
-    val load: Float,
+    /** Seconds a + or − gate takes to refill. */
+    val refill: Float,
+    /** Multiplier on how much − gates swallow. */
+    val sapper: Float,
     val tough: Float,
     val baseHp: Float,
     val siege: Float,
@@ -38,8 +41,8 @@ class GateLoadout(
     companion object {
         fun from(up: IntArray) = GateLoadout(
             regen = GateStats.regen(up[Upgrades.G_REGEN]).toFloat(),
-            cap = GateStats.cap(up[Upgrades.G_CAP]).toFloat(),
-            load = GateStats.load(up[Upgrades.G_LOAD]).toFloat(),
+            refill = GateStats.refill(up[Upgrades.G_CAP]).toFloat(),
+            sapper = GateStats.sapper(up[Upgrades.G_LOAD]).toFloat(),
             tough = GateStats.tough(up[Upgrades.G_TOUGH]).toFloat(),
             baseHp = GateStats.baseHp(up[Upgrades.G_BASE]).toFloat(),
             siege = GateStats.siege(up[Upgrades.G_SIEGE]).toFloat(),
@@ -54,9 +57,9 @@ object GateCampaign {
     const val LEVELS = 50
     val chapterNames = listOf("Boot Camp", "Minefield", "Moving Front", "Red Tide", "Final Siege")
     val chapterBlurbs = listOf(
-        "Plus and times gates. Do the maths, pick the path.",
-        "Minus and divide gates join the field. One wrong lane can wipe a squad.",
-        "Gates slide and flip. Time your launches.",
+        "Plus and times gates. Do the maths, steer the stream.",
+        "Minus and divide gates join the field. Keep your stream out of them.",
+        "Gates slide and flip. Follow the good ones.",
         "Red gates power up enemy squads that walk through them.",
         "Purple gates help whoever passes. Everything at once.",
     )
@@ -66,13 +69,13 @@ object GateCampaign {
     fun isBoss(n: Int) = n > 0 && n % 10 == 0
 
     fun intro(n: Int): String? = when (n) {
-        1 -> "Hold anywhere to load troops into your launcher, slide to aim, let go to launch. Gates change your squad as it runs through. Destroy the red fortress!"
-        2 -> "Red squads attack your base. Launch into their column to intercept them: the bigger squad wins."
-        3 -> "Big squads love x gates. Small squads often do better with + gates. Do the maths before you let go."
+        1 -> "Your cannon fires a steady stream of soldiers. Drag left and right to steer it through the gates. x gates multiply every soldier that passes. Destroy the red fortress!"
+        2 -> "Red squads attack your base. Steer your stream into their column to stop them: troops fight one for one."
+        3 -> "+ gates hold a pile of troops that your next soldiers grab, then slowly refill. Sweep across them when they're full, and keep the stream on x gates in between."
         5 -> "Fill the Champion meter by beating red troops, then send in your giant."
-        11 -> "Minus and divide gates. Read every number on the way."
-        12 -> "Percent gates: +50% is the same as x1.5."
-        21 -> "Moving gates slide across the field. Launch when the good one lines up."
+        11 -> "Minus gates swallow your troops until they're empty, then refill. Divide gates cut every soldier through them."
+        12 -> "Percent gates: +50% is the same as x1.5, on every soldier."
+        21 -> "Moving gates slide across the field. Follow the good one with your stream."
         22 -> "Flip gates switch value every few seconds. Watch the timer ring."
         31 -> "Red gates only power up red squads. Stop enemies before they reach one."
         41 -> "Purple gates work for both sides."
@@ -83,11 +86,11 @@ object GateCampaign {
 object GateDesign {
     /** Pressure: share of an expected player's troop flow the red side sends back. Tuned by simulation. */
     val theta = floatArrayOf(
-        0.500f, 0.550f, 0.711f, 0.655f, 0.617f, 0.810f, 0.871f, 0.773f, 0.677f, 0.273f,
-        0.514f, 0.664f, 0.505f, 0.619f, 0.207f, 0.664f, 0.664f, 0.194f, 0.592f, 0.483f,
-        0.456f, 0.440f, 0.744f, 0.580f, 0.744f, 0.587f, 0.411f, 0.615f, 0.744f, 0.626f,
-        0.641f, 0.641f, 0.316f, 0.495f, 0.488f, 0.484f, 0.641f, 0.641f, 0.368f, 0.126f,
-        0.442f, 0.442f, 0.220f, 0.134f, 0.300f, 0.442f, 0.326f, 0.176f, 0.347f, 0.442f,
+        0.518f, 0.656f, 0.366f, 0.375f, 0.347f, 0.656f, 0.656f, 0.489f, 0.656f, 0.495f,
+        0.657f, 0.475f, 0.657f, 0.391f, 0.309f, 0.558f, 0.368f, 0.363f, 0.220f, 0.657f,
+        0.853f, 0.673f, 0.854f, 0.204f, 1.004f, 1.004f, 0.562f, 0.819f, 0.619f, 1.004f,
+        0.818f, 0.565f, 0.818f, 0.774f, 0.818f, 0.756f, 0.455f, 0.567f, 0.607f, 0.104f,
+        0.332f, 0.447f, 0.447f, 0.447f, 0.297f, 0.447f, 0.350f, 0.192f, 0.167f, 0.313f,
     )
 
     var thetaOverride = -1f
@@ -95,14 +98,13 @@ object GateDesign {
 
     fun thetaFor(n: Int): Float = if (thetaOverride > 0f) thetaOverride else if (n in 1..theta.size) theta[n - 1] else 0.7f
 
-    fun regen(n: Int): Float = 2.4f * (1f + 0.036f * (n - 1))
-    fun cap(n: Int): Float = 30f + 1.2f * (n - 1)
+    fun regen(n: Int): Float = 3.0f * (1f + 0.036f * (n - 1))
     fun tough(n: Int): Float = 1f + 0.018f * (n - 1)
     fun siege(n: Int): Float = 1f + 0.028f * (n - 1)
     fun baseHp(n: Int): Float = 100f * (1f + 0.03f * (n - 1))
 
-    /** Typical squad size a player launches. */
-    fun squad(n: Int): Float = regen(n) * 5f
+    /** Seconds a + or − gate takes to refill, without upgrades. */
+    const val REFILL = 5f
 
     /** Seconds a good player needs to bring down the fortress. */
     fun targetTime(n: Int): Float = if (timeOverride > 0f) timeOverride else 55f + 2f * ((n - 1) % 10) + 4f * GateCampaign.chapter(n)
@@ -135,7 +137,7 @@ class GateLevel(val number: Int, val endless: Boolean = false, stage: Int = 0, d
         val top = 20f
         val bottom = 7f
         for (r in 0 until rows) rowYs.add(if (rows == 1) 12f else bottom + (top - bottom) * r / (rows - 1))
-        val s0 = GateDesign.squad(design)
+        val s0 = GateDesign.regen(design)
         var s = s0
         for ((r, y) in rowYs.withIndex()) {
             val gainRow = makeRow(r, y, s)
@@ -147,7 +149,7 @@ class GateLevel(val number: Int, val endless: Boolean = false, stage: Int = 0, d
         val blueFlow = GateDesign.regen(n) * gain * GateDesign.tough(n)
         redFlow = theta * blueFlow
         val bossMul = if (isBoss) 1.35f else 1f
-        redHp = (blueFlow - redFlow).coerceAtLeast(blueFlow * 0.3f) * GateDesign.targetTime(n) * GateDesign.siege(n) * 0.55f * bossMul * (1f + 0.6f * stage)
+        redHp = blueFlow * GateDesign.targetTime(n) * GateDesign.siege(n) * 0.35f * bossMul * (1f + 0.6f * stage)
         redInterval = when (chapter) {
             0 -> 3.6f
             1 -> 3.4f
@@ -156,7 +158,7 @@ class GateLevel(val number: Int, val endless: Boolean = false, stage: Int = 0, d
         bruteChance = if (chapter >= 1) 0.12f + 0.04f * chapter else 0f
     }
 
-    /** Gain of the best straight line through the gates for a squad of size s (moving gates at rest, flip gates on their good side). */
+    /** Gain of the best straight line through the gates for a stream of s soldiers a second (moving gates at rest, flip gates on their good side). */
     fun bestPathGain(s: Float): Float {
         var best = 1f
         var x = 0.05f
@@ -178,7 +180,7 @@ class GateLevel(val number: Int, val endless: Boolean = false, stage: Int = 0, d
         return when {
             chapter >= 1 && roll < 0.15f -> GateOp.PCT to listOf(50, 50, 75, 100)[rng.int(4)]
             roll < 0.55f -> GateOp.MUL to (if (big && rng.chance(0.35f)) 3 else 2)
-            else -> GateOp.ADD to max(2, (s * rng.range(0.7f, 1.5f)).roundToInt())
+            else -> GateOp.ADD to max(3, (s * GateDesign.REFILL * rng.range(0.7f, 1.5f)).roundToInt())
         }
     }
 
@@ -186,16 +188,17 @@ class GateLevel(val number: Int, val endless: Boolean = false, stage: Int = 0, d
         val roll = rng.float()
         return when {
             chapter >= 1 && roll < 0.35f -> GateOp.DIV to (if (rng.chance(0.75f)) 2 else 3)
-            chapter >= 1 || roll < 0.8f -> GateOp.SUB to max(2, (s * rng.range(0.6f, 1.1f)).roundToInt())
-            else -> GateOp.ADD to max(1, (s * 0.15f).roundToInt())
+            chapter >= 1 || roll < 0.8f -> GateOp.SUB to max(3, (s * GateDesign.REFILL * rng.range(0.6f, 1.1f)).roundToInt())
+            else -> GateOp.ADD to max(1, (s * GateDesign.REFILL * 0.15f).roundToInt())
         }
     }
 
+    /** Flow model: c soldiers per second in, soldiers per second out. Pools give or take value per refill. */
     private fun apply(op: GateOp, v: Int, c: Float): Float = when (op) {
-        GateOp.ADD -> c + v
-        GateOp.SUB -> c - v
+        GateOp.ADD -> if (c > 0.05f) c + v / GateDesign.REFILL else c
+        GateOp.SUB -> max(0f, c - v / GateDesign.REFILL)
         GateOp.MUL -> c * v
-        GateOp.DIV -> (c / v).toInt().toFloat()
+        GateOp.DIV -> c / v
         GateOp.PCT -> c * (1f + v / 100f)
     }
 
@@ -214,11 +217,11 @@ class GateLevel(val number: Int, val endless: Boolean = false, stage: Int = 0, d
         val three = (chapter >= 1 && rng.chance(0.5f)) || (chapter == 0 && k >= 5 && rng.chance(0.35f))
         val n = if (three) 3 else 2
         val goodCount = if (chapter == 0) n else if (n == 2) (if (rng.chance(0.25f)) 2 else 1) else (if (rng.chance(0.4f)) 2 else 1)
-        for (i in 0 until n) opts.add(if (i < goodCount) goodGate(s, s > 15) else badGate(s))
-        // Make one close call: an ADD that roughly matches a x2 at this squad size.
+        for (i in 0 until n) opts.add(if (i < goodCount) goodGate(s, s > 8f) else badGate(s))
+        // Make one close call: a + gate whose refill roughly matches what a x2 adds to this stream.
         if (goodCount >= 2 && opts.any { it.first == GateOp.MUL && it.second == 2 }) {
             val idx = opts.indexOfFirst { it.first == GateOp.ADD }
-            if (idx >= 0) opts[idx] = GateOp.ADD to max(2, (s * rng.range(0.8f, 1.25f)).roundToInt())
+            if (idx >= 0) opts[idx] = GateOp.ADD to max(3, (s * GateDesign.REFILL * rng.range(0.8f, 1.25f)).roundToInt())
         }
         // shuffle
         for (i in opts.indices.reversed()) {
@@ -232,13 +235,14 @@ class GateLevel(val number: Int, val endless: Boolean = false, stage: Int = 0, d
             var side = GateSide.BLUE
             if (chapter >= 3 && !(op == GateOp.SUB || op == GateOp.DIV) && i == n - 1 && rng.chance(if (chapter == 3) 0.45f else 0.3f)) {
                 side = GateSide.RED
-            } else if (chapter >= 4 && rng.chance(0.25f)) {
+            } else if (chapter >= 4 && rng.chance(0.25f) && (op == GateOp.MUL || op == GateOp.PCT)) {
+                // purple gates multiply whoever walks through
                 side = GateSide.BOTH
             }
             if (side == GateSide.RED) {
                 // red gates: grow red squads
                 op = if (rng.chance(0.5f)) GateOp.MUL else GateOp.ADD
-                v = if (op == GateOp.MUL) 2 else max(3, (s * 0.6f).roundToInt())
+                v = if (op == GateOp.MUL) 2 else max(4, (s * GateDesign.REFILL * 0.5f).roundToInt())
             }
             val flip = flips && i == 0 && side == GateSide.BLUE
             val fo = if (flip) badGate(s) else null

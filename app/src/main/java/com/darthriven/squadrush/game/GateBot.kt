@@ -2,103 +2,88 @@ package com.darthriven.squadrush.game
 
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
 
 /**
- * A computer player for Gate Wars, used to tune levels and to drive demo battles.
- * skill 1 = does the maths perfectly; 0.5 = a casual human (eyeballs the gates, reacts late).
+ * A computer player for Gate Wars: it only steers the stream (and sends the Champion).
+ * skill 1 = reads every gate perfectly; 0.5 = a casual human (eyeballs gates, reacts late,
+ * aims at lane centres, sometimes forgets to defend).
  */
 class GateBot(private val skill: Float, private val style: Style = Style.SMART, seed: Long = 1) {
     enum class Style { SMART, NAIVE, RANDOM }
 
     private val rng = Rng(seed)
     private var think = 0f
-    private var loadingTo = 0f
-    private var targetX = 1.5f
-    private var busy = false
+    private var target = 1.5f
+    private var pending = 1.5f
+    private var delay = 0f
+    private var hold = 0f
 
     fun update(sim: GateSim, dt: Float) {
         if (sim.over) return
-        if (busy) {
-            sim.aim(targetX)
-            if (sim.chamber >= loadingTo - 0.01f || (sim.reserve < 0.05f && sim.chamber >= 1f)) {
-                sim.release()
-                busy = false
-                think = 0.15f + (1f - skill) * 0.5f
-            }
-            return
+        if (delay > 0f) {
+            delay -= dt
+            if (delay <= 0f) target = pending
         }
+        sim.aim(target)
         think -= dt
         if (think > 0f) return
-        think = 0.1f + (1f - skill) * 0.35f
-        if (sim.champReady && (skill > 0.7f || rng.chance(0.3f))) {
-            sim.aim(bestChampX(sim))
-            sim.launchChampion()
+        think = 0.12f + (1f - skill) * 0.4f
+        hold -= think
+        if (sim.champReady && (skill > 0.7f || rng.chance(0.25f))) {
+            val cx = bestChampX(sim)
+            target = cx
+            pending = cx
+            delay = 0f
+            sim.aim(cx)
+            if (abs(sim.cannonX - cx) < 0.15f) sim.launchChampion()
             return
         }
-        if (style == Style.NAIVE) {
-            // Holds until the reserve is half full and fires up the middle.
-            if (sim.reserve >= sim.load.cap * 0.5f) start(sim, 1.5f, sim.reserve)
-            return
+        val want = when (style) {
+            Style.NAIVE -> 1.5f
+            Style.RANDOM -> if (hold <= 0f) { hold = 2f; rng.range(0.3f, 2.7f) } else pending
+            Style.SMART -> decide(sim)
         }
-        if (style == Style.RANDOM) {
-            if (sim.reserve >= 10f) start(sim, rng.range(0.3f, 2.7f), 10f)
-            return
+        if (want != pending) {
+            pending = want
+            delay = 0.05f + (1f - skill) * 0.35f
         }
-        // 1. Intercept threats that nothing is covering.
+    }
+
+    private fun decide(sim: GateSim): Float {
+        // 1. Defend: a red squad that the stream in front of it won't stop.
         val threat = uncoveredThreat(sim)
-        if (threat != null) {
-            val need = threat.count * threat.power / sim.load.tough * 1.15f + 1f
-            val plan = bestPath(sim, threat.x, threat.width(), need)
-            if (plan != null) {
-                start(sim, plan.first, plan.second)
-                return
+        if (threat != null && !(skill < 0.9f && rng.chance((1f - skill) * 0.15f))) {
+            // Through the best gates that still lead into its column.
+            val half = threat.width() * 0.35f
+            var bx = threat.x
+            var best = -1f
+            for (dx in floatArrayOf(-half, 0f, half)) {
+                val x = (threat.x + dx).coerceIn(0.12f, 2.88f)
+                val f = sim.flowAt(x)
+                if (f > best) { best = f; bx = x }
             }
-            // Not enough troops yet: wait, unless it's about to hit.
-            if (threat.y < 6f && sim.reserve >= 3f) {
-                start(sim, threat.x, sim.reserve)
-                return
-            }
-            if (sim.reserve < sim.load.cap * 0.9f) return
+            return bx
         }
-        // 2. Attack: find the launch that turns each troop into the most troops.
-        val minLaunch = max(3f, sim.load.regen * (1.5f + (1f - skill) * 2f))
-        if (sim.reserve >= minLaunch) {
-            var bestX = 1.5f
-            var bestN = sim.reserve
-            var bestScore = -1f
-            var bestEff = 0f
-            val step = if (skill > 0.8f) 0.05f else 0.5f
-            val fracs = if (skill > 0.8f) floatArrayOf(1f, 0.6f, 0.35f, 0.2f) else floatArrayOf(1f, 0.5f)
-            for (f in fracs) {
-                val n = kotlin.math.floor(sim.reserve * f)
-                if (n < minLaunch * 0.6f) continue
-                val loadTime = n / sim.load.load
-                var x = if (skill > 0.8f) 0.1f else 0.5f
-                while (x <= 2.9f) {
-                    var out = sim.predict(x, n, loadTime)
-                    if (skill < 0.9f) out *= 1f + (rng.float() - 0.5f) * (1f - skill) * 0.6f
-                    val eff = out / n
-                    val score = eff + out * 0.001f
-                    if (score > bestScore) { bestScore = score; bestX = x; bestN = n; bestEff = eff }
-                    x += step
-                }
-            }
-            // Nothing worth it right now? Wait for gates to refill unless the reserve is nearly full.
-            if (bestEff < 1.6f && sim.reserve < sim.load.cap * 0.85f) return
-            start(sim, bestX, bestN)
+        // 2. Farm: steer to the line through the gates that turns the stream into the most troops.
+        if (hold > 0f) return pending
+        var bestX = pending
+        var best = sim.flowAt(pending) * 1.05f // a little stickiness, no jitter
+        val step = if (skill > 0.8f) 0.05f else 0.5f
+        var x = if (skill > 0.8f) 0.12f else 0.5f
+        while (x <= 2.88f) {
+            var f = sim.flowAt(x)
+            if (skill < 0.9f) f *= 1f + (rng.float() - 0.5f) * (1f - skill) * 0.6f
+            if (f > best) { best = f; bestX = x }
+            x += step
         }
+        if (skill < 0.9f) hold = rng.range(0.5f, 1.5f) * (1f - skill)
+        return bestX
     }
 
-    private fun start(sim: GateSim, x: Float, n: Float) {
-        targetX = x.coerceIn(0.15f, 2.85f)
-        loadingTo = min(n, sim.reserve)
-        busy = true
-        sim.startLoading(targetX)
-    }
-
+    /** The red squad to stop first, or null when the base can afford to keep attacking. */
     private fun uncoveredThreat(sim: GateSim): GSquad? {
         var worst: GSquad? = null
+        var damage = 0f
         for (r in sim.squads) {
             if (!r.red || r.count <= 0f) continue
             if (r.y > 24f && skill < 0.9f) continue
@@ -107,33 +92,21 @@ class GateBot(private val skill: Float, private val style: Style = Style.SMART, 
                 if (b.red || b.y > r.y) continue
                 if (abs(b.x - r.x) < (b.width() + r.width()) * 0.42f) cover += sim.projected(b) * sim.load.tough
             }
+            // The stream already aimed at it will keep adding troops until they meet.
+            if (abs(sim.cannonX - r.x) < r.width() * 0.4f) {
+                val meet = max(0f, (r.y - GateSim.LAUNCH_Y) / (GateSim.BLUE_SPEED + GateSim.RED_SPEED))
+                cover += sim.flowAt(sim.cannonX) * meet * 0.5f
+            }
             if (cover < r.count * r.power * 1.05f) {
+                damage += (r.count * r.power - cover / 1.05f) * sim.hitScale
                 if (worst == null || r.y < worst.y) worst = r
             }
         }
-        return worst
-    }
-
-    /** Cheapest launch that reaches the threat with enough troops: returns x and squad size. */
-    private fun bestPath(sim: GateSim, tx: Float, tw: Float, need: Float): Pair<Float, Float>? {
-        val avail = sim.reserve
-        val half = tw * 0.3f
-        var bestX = tx
-        var bestN = Float.MAX_VALUE
-        val xs = floatArrayOf(tx - half, tx, tx + half)
-        for (x in xs) {
-            val cx = x.coerceIn(0.15f, 2.85f)
-            // find the smallest n that delivers `need` (gates are monotonic in n)
-            var lo = 1f
-            var hi = avail
-            if (hi < 1f || sim.predict(cx, hi, hi / sim.load.load) < need) continue
-            repeat(8) {
-                val mid = (lo + hi) / 2
-                if (sim.predict(cx, mid, mid / sim.load.load) >= need) hi = mid else lo = mid
-            }
-            if (hi < bestN) { bestN = hi; bestX = cx }
-        }
-        return if (bestN == Float.MAX_VALUE) null else bestX to max(1f, kotlin.math.ceil(bestN))
+        if (worst == null) return null
+        // Keep farming while the base can soak what's coming, unless it's about to hit.
+        val afterHits = sim.blueHp - damage
+        val margin = 0.35f + (1f - skill) * 0.1f
+        return if (afterHits < sim.load.baseHp * margin || worst.y < 7f) worst else null
     }
 
     private fun bestChampX(sim: GateSim): Float {
